@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning Canvas · 学习工作台</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark">LC</div>
+        <div>
+          <p class="title">Learning Canvas</p>
+          <p class="subtitle">读书 · 解题 · 错题 · 番茄 · 研究</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="pill">
+          <span>今日专注</span>
+          <strong id="topFocus">0 分钟</strong>
+        </div>
+        <div class="pill">
+          <span>森林</span>
+          <strong id="topForest">0 棵</strong>
+        </div>
+        <button id="newCanvasBtn" class="accent">新建 Canvas</button>
+        <button id="snapshotBtn">生成快照</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <aside class="nav-panel">
+        <div class="nav-head">
+          <div>
+            <p class="nav-title">我的 Canvas</p>
+            <p class="nav-desc">书籍 / 科目 / 论文 / 项目</p>
+          </div>
+          <div class="nav-meta">
+            <span id="canvasCount">0</span>
+          </div>
+        </div>
+        <div id="canvasList" class="canvas-list"></div>
+
+        <div class="nav-card">
+          <p class="nav-card-title">错题雷达</p>
+          <div class="radar" id="wrongRadar">
+            <div>概念：<span data-kind="concept">0</span></div>
+            <div>计算：<span data-kind="calc">0</span></div>
+            <div>粗心：<span data-kind="careless">0</span></div>
+            <div>逻辑：<span data-kind="logic">0</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="canvas">
+        <div class="canvas-header">
+          <div>
+            <p class="canvas-title" id="canvasTitle">加载中...</p>
+            <p class="canvas-subtitle" id="canvasSubtitle">类型 · 更新时间</p>
+          </div>
+          <div class="canvas-tags" id="canvasTags"></div>
+          <div class="canvas-stat">
+            <div>
+              <p>Blocks</p>
+              <strong id="blockCount">0</strong>
+            </div>
+            <div>
+              <p>今日进度</p>
+              <strong id="progressCount">0%</strong>
+            </div>
+            <div>
+              <p>快照</p>
+              <strong id="snapshotCount">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-body">
+          <div class="outline-panel">
+            <div class="panel-head">
+              <p>大纲</p>
+              <button id="generateOutline">刷新</button>
+            </div>
+            <ul id="outlineList" class="outline-list"></ul>
+            <div class="panel-head mt">
+              <p>题目导航</p>
+              <button id="gotoWrong">错题本</button>
+            </div>
+            <div id="questionList" class="question-list"></div>
+          </div>
+
+          <div class="doc-panel">
+            <div class="floating-actions">
+              <span>选中文本后可以：</span>
+              <button data-action="summary">总结</button>
+              <button data-action="rewrite">重写</button>
+              <button data-action="expand">扩写</button>
+              <button data-action="quiz">生成提问</button>
+            </div>
+            <div id="canvasEditor" class="canvas-editor" contenteditable="true"></div>
+            <div class="canvas-toolbar">
+              <input type="text" id="blockTitle" placeholder="添加标题或块标签">
+              <button id="addBlock">追加 Block</button>
+              <button id="clearSelection">清空选择</button>
+            </div>
+          </div>
+
+          <div class="ai-panel">
+            <article class="ai-block" id="chatBlock">
+              <div class="ai-block-head">
+                <div>
+                  <p class="ai-block-title">通用对话</p>
+                  <p class="ai-block-sub">围绕当前 Canvas 的上下文问答</p>
+                </div>
+                <button id="chatSend">发送</button>
+              </div>
+              <textarea id="chatInput" rows="4" placeholder="向 AI 询问当前 Canvas 的任何内容"></textarea>
+              <div id="chatOutput" class="ai-output"></div>
+            </article>
+
+            <article class="ai-block" id="readingBlock">
+              <div class="ai-block-head">
+                <div>
+                  <p class="ai-block-title">一起读书</p>
+                  <p class="ai-block-sub">自动生成 SQ3R 阅读地图</p>
+                </div>
+                <button id="readingRun">生成阅读地图</button>
+              </div>
+              <textarea id="readingInput" rows="4" placeholder="粘贴段落，自动生成 SQ3R"></textarea>
+              <div id="readingOutput" class="ai-output"></div>
+            </article>
+
+            <article class="ai-block" id="paperBlock">
+              <div class="ai-block-head">
+                <div>
+                  <p class="ai-block-title">论文助手</p>
+                  <p class="ai-block-sub">翻译 + 逻辑链 + 局限性</p>
+                </div>
+                <button id="paperRun">拆解逻辑链</button>
+              </div>
+              <textarea id="paperInput" rows="4" placeholder="输入论文摘要或段落"></textarea>
+              <div id="paperOutput" class="ai-output"></div>
+            </article>
+
+            <article class="ai-block" id="solverBlock">
+              <div class="ai-block-head">
+                <div>
+                  <p class="ai-block-title">解题助手</p>
+                  <p class="ai-block-sub">拆题引导 + 类题扩展</p>
+                </div>
+                <button id="solverRun">开始引导</button>
+              </div>
+              <textarea id="solverInput" rows="4" placeholder="输入题目，AI 引导不直接给答案"></textarea>
+              <div id="solverOutput" class="ai-output"></div>
+            </article>
+
+            <article class="ai-block" id="writingBlock">
+              <div class="ai-block-head">
+                <div>
+                  <p class="ai-block-title">作文批改</p>
+                  <p class="ai-block-sub">亮点、不足、建议一应俱全</p>
+                </div>
+                <button id="writingRun">批改并给建议</button>
+              </div>
+              <textarea id="writingInput" rows="4" placeholder="粘贴作文段落"></textarea>
+              <div id="writingOutput" class="ai-output"></div>
+            </article>
+          </div>
+        </div>
+
+        <section class="module-grid">
+          <article class="module" id="sq3rModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">SQ3R 深度阅读</p>
+                <p class="module-sub">全书结构、问题、复述、回顾一次搞定</p>
+              </div>
+              <button id="sq3rRun">生成</button>
+            </div>
+            <textarea id="sq3rInput" rows="3" placeholder="输入章节或段落"></textarea>
+            <div class="module-columns">
+              <div>
+                <p class="label">Survey</p>
+                <div id="sq3rSurvey" class="chip-list"></div>
+                <p class="label">Question</p>
+                <div id="sq3rQuestions" class="chip-list"></div>
+              </div>
+              <div>
+                <p class="label">Recite</p>
+                <div id="sq3rRecite" class="chip-list"></div>
+                <p class="label">Review</p>
+                <div id="sq3rReview" class="chip-list"></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="module" id="paperModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">论文助手</p>
+                <p class="module-sub">翻译、拆解、逻辑链、局限性</p>
+              </div>
+              <button id="paperModuleRun">生成</button>
+            </div>
+            <textarea id="paperModuleInput" rows="3" placeholder="输入英文摘要或章节"></textarea>
+            <div class="module-body" id="paperModuleOutput"></div>
+          </article>
+
+          <article class="module" id="quoteModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">AI 金句生成器</p>
+                <p class="module-sub">多主题多风格，随插随用</p>
+              </div>
+              <button id="quoteRun">推送 10 条</button>
+            </div>
+            <div class="inline-field">
+              <select id="quoteTopic">
+                <option value="成长">成长</option>
+                <option value="励志">励志</option>
+                <option value="科技">科技</option>
+                <option value="人文">人文</option>
+                <option value="思辨">思辨</option>
+              </select>
+              <select id="quoteStyle">
+                <option value="万能开头">万能开头</option>
+                <option value="对比句式">对比句式</option>
+                <option value="因果句式">因果句式</option>
+                <option value="递进句式">递进句式</option>
+                <option value="黄金比喻">黄金比喻</option>
+              </select>
+            </div>
+            <div id="quoteOutput" class="chip-list"></div>
+          </article>
+
+          <article class="module" id="solveModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">解题智能体</p>
+                <p class="module-sub">引导式拆题 + 同类题生成</p>
+              </div>
+              <button id="solveRun">引导</button>
+            </div>
+            <textarea id="solveInput" rows="3" placeholder="输入题干或上传截图描述"></textarea>
+            <div class="module-body" id="solveOutput"></div>
+          </article>
+
+          <article class="module" id="pomodoroModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">番茄钟</p>
+                <p class="module-sub">专注统计 + 森林奖励</p>
+              </div>
+              <button id="pomoStart">开始/暂停</button>
+            </div>
+            <div class="pomo-row">
+              <label>专注(分): <input type="number" id="pomoFocus" value="25" min="5" max="90"></label>
+              <label>休息(分): <input type="number" id="pomoBreak" value="5" min="1" max="30"></label>
+            </div>
+            <div class="pomo-timer" id="pomoTimer">25:00</div>
+            <div class="pomo-stats">
+              <div>今日番茄 <strong id="pomoCount">0</strong></div>
+              <div>累计专注 <strong id="pomoMinutes">0 分</strong></div>
+              <div>森林 <strong id="pomoForest">0 棵</strong></div>
+            </div>
+            <div class="forest" id="forestView"></div>
+          </article>
+
+          <article class="module" id="relaxModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">精神放松</p>
+                <p class="module-sub">情绪识别 · 分解 · 呼吸指导</p>
+              </div>
+              <button id="relaxRun">陪伴</button>
+            </div>
+            <textarea id="relaxInput" rows="3" placeholder="描述你的压力或情绪"></textarea>
+            <div class="module-body" id="relaxOutput"></div>
+          </article>
+
+          <article class="module" id="wrongModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">错题整理</p>
+                <p class="module-sub">自动分类 + 弱点雷达</p>
+              </div>
+              <button id="wrongAdd">录入</button>
+            </div>
+            <input type="text" id="wrongQuestion" placeholder="题目/错题描述">
+            <div class="inline-field">
+              <select id="wrongType">
+                <option value="概念">概念错误</option>
+                <option value="计算">计算错误</option>
+                <option value="粗心">粗心</option>
+                <option value="逻辑">逻辑链断裂</option>
+              </select>
+              <select id="wrongSubject">
+                <option value="数学">数学</option>
+                <option value="物理">物理</option>
+                <option value="化学">化学</option>
+                <option value="语文">语文</option>
+              </select>
+            </div>
+            <div class="module-body" id="wrongOutput"></div>
+          </article>
+
+          <article class="module" id="researchModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">AI 查资料</p>
+                <p class="module-sub">多角度引用、摘要、趋势</p>
+              </div>
+              <button id="researchRun">检索</button>
+            </div>
+            <input type="text" id="researchInput" placeholder="输入要查的主题/问题">
+            <div class="inline-field">
+              <select id="researchAngle">
+                <option value="背景">背景</option>
+                <option value="案例">案例</option>
+                <option value="未来趋势">未来趋势</option>
+              </select>
+            </div>
+            <div class="module-body" id="researchOutput"></div>
+          </article>
+
+          <article class="module" id="noteModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">康奈尔笔记 + 费曼复盘</p>
+                <p class="module-sub">Key/Notes/Cues/Summary 自动生成</p>
+              </div>
+              <button id="noteRun">生成笔记</button>
+            </div>
+            <textarea id="noteInput" rows="3" placeholder="输入课堂/书本要点"></textarea>
+            <div class="cornell">
+              <div>
+                <p class="label">Key Points</p>
+                <div id="noteKey" class="chip-list"></div>
+              </div>
+              <div>
+                <p class="label">Notes</p>
+                <div id="noteNotes" class="chip-list"></div>
+              </div>
+              <div>
+                <p class="label">Cues</p>
+                <div id="noteCues" class="chip-list"></div>
+              </div>
+              <div>
+                <p class="label">Summary</p>
+                <div id="noteSummary" class="chip-list"></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="module" id="brainstormModule">
+            <div class="module-head">
+              <div>
+                <p class="module-title">头脑风暴 · 四角讨论</p>
+                <p class="module-sub">4 个 AI 从不同视角辩论并汇总</p>
+              </div>
+              <button id="brainstormRun">启动讨论</button>
+            </div>
+            <textarea id="brainstormTopic" rows="3" placeholder="输入话题，例如：生成式 AI 应如何用于高中教学？"></textarea>
+            <div class="module-body" id="brainstormOutput"></div>
+          </article>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="floating-pomo" id="floatingPomo">
+    <div>
+      <p class="label">番茄进行中</p>
+      <p class="timer" id="floatingTimer">00:00</p>
+    </div>
+    <button id="floatingToggle">暂停</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
